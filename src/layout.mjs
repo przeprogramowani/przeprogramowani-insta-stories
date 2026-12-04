@@ -83,7 +83,10 @@ export function customTree(backgroundPng, thumb, caption, brand, logo, tilt = 0)
   // Explicit line breaks mean "keep each line whole": shrink until the longest line fits the
   // panel's 880px text width (Unbounded averages ~0.72em per character).
   const longest = Math.max(...caption.split('\n').map((l) => l.length));
-  const fontSize = caption.includes('\n') ? Math.max(32, Math.min(bySize, Math.floor(880 / (longest * 0.72)))) : bySize;
+  const byLines = caption.includes('\n') ? Math.max(32, Math.min(bySize, Math.floor(880 / (longest * 0.72)))) : bySize;
+  // A word can't wrap (e.g. a URL), so it alone must fit the panel width too.
+  const longestWord = Math.max(...caption.split(/\s+/).map((w) => w.length));
+  const fontSize = Math.min(byLines, Math.max(28, Math.floor(880 / (longestWord * 0.72))));
 
   return h(
     'div',
