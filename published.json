@@ -125,6 +125,27 @@
       ],
       "mediaId": "18111831968204846",
       "at": "2026-11-22T16:07:15.068Z"
+    },
+    {
+      "id": "https://przeprogramowani.substack.com/p/kto-bedzie-nastepnym-kodakiem-i-nokia",
+      "title": "Kto będzie następnym Kodakiem i Nokią?",
+      "url": "https://images.przeprogramowani.pl/insta-stories/przeprogramowani/2026-12-06-kto-bedzie-nastepnym-kodakiem-i-nokia-b237e127.jpg",
+      "leads": [
+        {
+          "title": "JetBrains pokazał najlepsze za późno",
+          "text": "Narzędzie IDE CLI dla agentów pokazano dopiero po przerwie. Autor uważa, że miało paść w piątej minucie konferencji."
+        },
+        {
+          "title": "Amazon udostępnił model Ergo",
+          "text": "Ergo ma otwarte wagi, 1,1 bln parametrów i 55 mld aktywnych na token. Służy do programowania z agentami i automatyzacji."
+        },
+        {
+          "title": "Paywall zdjęty, czytelnicy zostali",
+          "text": "Gazeta z Utah otworzyła dostęp do tekstów i zachowała 90% płacących. Czytelnicy czytali średnio 6 artykułów przed wpłatą."
+        }
+      ],
+      "mediaId": "18099881078689374",
+      "at": "2026-12-06T16:56:33.189Z"
     }
   ],
   "opanuj-ai": [
