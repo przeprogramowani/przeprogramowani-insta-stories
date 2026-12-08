@@ -274,6 +274,27 @@
       ],
       "mediaId": "17973248481193978",
       "at": "2026-12-02T05:09:52.880Z"
+    },
+    {
+      "id": "mailerlite:206279430293686140",
+      "title": "🧮 Hipoteza abc, kolejne ogłoszenie Alpöge i Claude'a",
+      "url": "https://images.przeprogramowani.pl/insta-stories/opanuj-ai/2026-12-08-hipoteza-abc-kolejne-ogloszenie-alpoge-i-claude-a-f9127459.jpg",
+      "leads": [
+        {
+          "title": "Hipoteza abc i Claude",
+          "text": "Matematyk z Anthropic ogłasza rozwiązanie hipotezy abc z pomocą Claude’a. W 41 plikach Leana brakuje najważniejszego elementu."
+        },
+        {
+          "title": "Amazon Ergo dla agentów",
+          "text": "Amazon wypuścił Ergo, otwarty model dla agentów kodujących. W części zadań przegrywa z Kimi, Opusem i GPT-6."
+        },
+        {
+          "title": "Sekrety uciekają w logach",
+          "text": "Adversa AI zebrała 23 badania i incydenty. Klucze z historii czatów i ustawień uprawnień leżą w publicznych repozytoriach."
+        }
+      ],
+      "mediaId": "18094577570257503",
+      "at": "2026-12-08T19:53:24.113Z"
     }
   ]
 }
