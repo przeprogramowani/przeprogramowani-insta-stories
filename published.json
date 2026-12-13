@@ -146,6 +146,27 @@
       ],
       "mediaId": "18099881078689374",
       "at": "2026-12-06T16:56:33.189Z"
+    },
+    {
+      "id": "https://przeprogramowani.substack.com/p/jak-generowac-ui-ktory-nie-jest-ai",
+      "title": "🦄 Jak generować UI, który nie jest AI slopem?",
+      "url": "https://images.przeprogramowani.pl/insta-stories/przeprogramowani/2026-12-13-jak-generowac-ui-ktory-nie-jest-ai-slopem-55dce028.jpg",
+      "leads": [
+        {
+          "title": "UI bez AI slopu",
+          "text": "8 błędów LLM-ów w UI, m.in. fioletowe gradienty, zagnieżdżone karty, pulsujące plakietki i marketingowy bełkot."
+        },
+        {
+          "title": "Rust: kiedy ma sens",
+          "text": "Rust opłaca się w narzędziach dev: VoidZero przyspieszyło 12 do 122 razy, a Vite zużywa 216 MB zamiast 1411 MB pamięci."
+        },
+        {
+          "title": "AI nie podrożeje szybko",
+          "text": "Tokeny API staniały o 84% od stycznia. Przy 10x droższej inferencji zadanie z agentem kosztuje 586 zł, a bez niego 1200 zł."
+        }
+      ],
+      "mediaId": "18122324126102150",
+      "at": "2026-12-13T23:39:14.482Z"
     }
   ],
   "opanuj-ai": [
