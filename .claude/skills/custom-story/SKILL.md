@@ -6,8 +6,8 @@ description: Render an ad-hoc 9:16 Instagram Story from a thumbnail (local path,
 # Custom Story
 
 Wraps `node src/cli.mjs custom <newsletter> <image> "<caption>"` (`src/custom.mjs`). The command renders
-the thumbnail as a card over its own blurred copy with the caption in a panel below, in the chosen
-newsletter's colours, with the brand logo (if it has one) above the thumbnail. No AI calls, so it costs
+the thumbnail as a card over its own blurred copy with the caption in a panel below, in colours taken
+from the picture itself (the newsletter only picks the logo and the account), with the brand logo (if it has one) above the thumbnail. No AI calls, so it costs
 nothing. The JPEG lands in `stories/custom/` (gitignored). Without `DRY_RUN=1` it uploads the JPEG to S3
 (`hostOnS3` in `src/hosting.mjs`, public through CloudFront) and posts it to Instagram immediately.
 Nothing is committed to git.
@@ -19,7 +19,7 @@ approves that preview in this conversation.
 
 | Input | Rules |
 |---|---|
-| `newsletter` | `przeprogramowani` (red, default) or `opanuj-ai` (blue). Picks the colours and the IG account. Ask only if the context doesn't make it clear. |
+| `newsletter` | `przeprogramowani` (default) or `opanuj-ai`. Picks the logo and the IG account; the colours come from the image. Ask only if the context doesn't make it clear. |
 | `image` | Local path (make it absolute), an `https://` URL, or the literal `clipboard` when the user says the image is in the clipboard / "skopiowane" / "w schowku". Any format `sharp` reads (JPEG, PNG, WebP…). For YouTube thumbnails, `https://i.ytimg.com/vi/<id>/maxresdefault.jpg` works. |
 | `caption` | Polish unless the user says otherwise, ≤280 chars; 50–120 reads best. `\n` breaks the line. Use the user's wording as-is. If they ask you to write it, draft one and get their OK before rendering. |
 | `TILT` (env, optional) | Degrees to rotate the caption panel, e.g. `TILT=-3` for a loose handwritten-note look. Use it when the user asks for tilted/rotated text, and pass the same value in the dry run and the real run. |

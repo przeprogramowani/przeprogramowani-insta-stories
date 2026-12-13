@@ -91,8 +91,8 @@ async function custom(nl, image, caption) {
     console.log(`Clipboard image saved to ${image} (pass this path when posting)`);
   }
   const file = `stories/custom/${new Date().toISOString().slice(0, 10)}-${slug(caption)}.jpg`;
-  // PANEL=<css colour> overrides the caption panel's background (e.g. a translucent navy).
-  const brand = process.env.PANEL ? { ...nl.brand, panel: process.env.PANEL } : nl.brand;
+  // Panel colours come from the image (imagePalette); PANEL=<css colour> overrides the panel's background.
+  const brand = { ...nl.brand, panelOverride: process.env.PANEL };
   writeFileSync(file, await renderCustom(image, caption, brand, Number(process.env.TILT) || 0, link));
   console.log(`Wrote ${file}`);
   if (process.env.DRY_RUN) return;
