@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { STORY } from './config.mjs';
@@ -14,6 +14,14 @@ export const FONTS = [
   font('Sora', 'Sora-Light.ttf', 300),
   font('Sora', 'Sora-Regular.ttf', 400),
 ];
+
+// Emoji are drawn from bundled Twemoji SVGs (assets/emoji/<code points>.svg); add a file to support another one.
+const loadAdditionalAsset = async (code, segment) => {
+  if (code !== 'emoji') return [];
+  const file = `assets/emoji/${[...segment].map((c) => c.codePointAt(0).toString(16)).filter((c) => c !== 'fe0f').join('-')}.svg`;
+  if (!existsSync(file)) throw new Error(`No emoji image for "${segment}": add ${file} (Twemoji, CC-BY 4.0)`);
+  return `data:image/svg+xml;base64,${readFileSync(file).toString('base64')}`;
+};
 
 // Tiny hyperscript helper so the layout reads like markup without a JSX build step.
 export const h = (type, style, ...children) => ({ type, props: { style, children: children.flat() } });
@@ -73,7 +81,8 @@ export async function composeStory(backgroundPng, leads, brand) {
 }
 
 /** Ad-hoc Story: the brand logo (if any), the thumbnail as a card over its own blurred copy, and a caption panel below it. */
-export function customTree(backgroundPng, thumb, caption, brand, logo, tilt = 0) {
+/** `link` (optional) is a caption line of its own under the text, e.g. "👉 da.gd/xyz", in the brand's URL colour. */
+export function customTree(backgroundPng, thumb, caption, brand, logo, tilt = 0, link = '') {
   const BORDER = `1.5px solid ${brand.accent}`;
   const bg = `data:image/png;base64,${backgroundPng.toString('base64')}`;
   // Fit the thumbnail into 960×900 so the caption still fits inside Instagram's safe zone.
@@ -104,13 +113,14 @@ export function customTree(backgroundPng, thumb, caption, brand, logo, tilt = 0)
     },
     h(
       'div',
-      { marginTop: 48, alignSelf: 'stretch', display: 'flex', justifyContent: 'center', padding: '32px 40px 36px', borderRadius: 20, background: brand.panel, border: BORDER, textAlign: 'center', whiteSpace: 'pre-wrap', fontFamily: 'Unbounded', fontWeight: 600, fontSize, lineHeight: 1.3, ...(tilt ? { transform: `rotate(${tilt}deg)` } : {}) },
-      caption,
+      { marginTop: 48, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 40px 36px', borderRadius: 20, background: brand.panel, border: BORDER, textAlign: 'center', whiteSpace: 'pre-wrap', fontFamily: 'Unbounded', fontWeight: 600, fontSize, lineHeight: 1.3, ...(tilt ? { transform: `rotate(${tilt}deg)` } : {}) },
+      h('div', { display: 'flex', justifyContent: 'center' }, caption),
+      ...(link ? [h('div', { display: 'flex', marginTop: 20, fontSize: Math.max(32, Math.round(fontSize * 0.9)), color: brand.urlColor ?? '#fff' }, link)] : []),
     ),
   );
 }
 
-export async function composeCustom(backgroundPng, thumb, caption, brand, logo, tilt) {
-  const svg = await satori(customTree(backgroundPng, thumb, caption, brand, logo, tilt), { width: STORY.width, height: STORY.height, fonts: FONTS });
+export async function composeCustom(backgroundPng, thumb, caption, brand, logo, tilt, link) {
+  const svg = await satori(customTree(backgroundPng, thumb, caption, brand, logo, tilt, link), { width: STORY.width, height: STORY.height, fonts: FONTS, loadAdditionalAsset });
   return new Resvg(svg, { fitTo: { mode: 'width', value: STORY.width } }).render().asPng();
 }

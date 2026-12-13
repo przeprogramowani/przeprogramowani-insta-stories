@@ -11,13 +11,14 @@
 //   node src/cli.mjs audio <newsletter> [query]   → lists trending music, or searches it, for AUDIO=<id>
 //   node src/cli.mjs carousel-publish <newsletter> <draft dir>
 //                                                 → publishes that draft (recreates the container if it expired)
-// Env: FORCE=1 regenerates even if the latest issue already had a Story. DRY_RUN=1 makes `custom` and `carousel` render only and `reel` prepare only. RESEED=1 gives a carousel draft new artwork. AUDIO=<id> sets its track.
+// Env: FORCE=1 regenerates even if the latest issue already had a Story. DRY_RUN=1 makes `custom` and `carousel` render only and `reel` prepare only. LINK=<url> adds a shortened link (👉 is.gd/…, LINK_SLUG=<code> for a custom code; the link is opened and checked first) below a `custom` caption. RESEED=1 gives a carousel draft new artwork. AUDIO=<id> sets its track.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { getNewsletter } from './newsletters.mjs';
 import { renderStory } from './image.mjs';
 import { publishStory, publishReel, permalink, searchAudio } from './instagram.mjs';
 import { prepareReel, prepareCover } from './reel.mjs';
 import { renderCustom, saveClipboardImage } from './custom.mjs';
+import { shortenUrl, checkShortUrl, linkLine } from './shorten.mjs';
 import { hostOnS3 } from './hosting.mjs';
 import { createCarousel, rerenderCarousel, submitCarousel, publishCarousel } from './carousel.mjs';
 
@@ -74,6 +75,15 @@ async function publish(nl, url) {
 async function custom(nl, image, caption) {
   if (!image || !caption) throw new Error('custom needs an image (path, URL or `clipboard`) and a caption');
   caption = caption.replace(/\\n/g, '\n').trim();
+  // LINK=<url> shortens the link and adds it under the caption as "👉 is.gd/xyz" (LINK_SLUG=<code> picks the code). Pass the printed short
+  // link as LINK in the real run: it is kept as is, so the post matches the preview.
+  let link = '';
+  if (process.env.LINK) {
+    const short = await shortenUrl(process.env.LINK, process.env.LINK_SLUG);
+    const target = await checkShortUrl(short, process.env.LINK);
+    console.log(`Short link: ${short} → ${target} (checked)`);
+    link = linkLine(short);
+  }
   if (caption.length > 280) throw new Error(`Caption is ${caption.length} chars — keep it under 280 so it fits below the image`);
   mkdirSync('stories/custom', { recursive: true });
   if (image === 'clipboard') {
@@ -83,7 +93,7 @@ async function custom(nl, image, caption) {
   const file = `stories/custom/${new Date().toISOString().slice(0, 10)}-${slug(caption)}.jpg`;
   // PANEL=<css colour> overrides the caption panel's background (e.g. a translucent navy).
   const brand = process.env.PANEL ? { ...nl.brand, panel: process.env.PANEL } : nl.brand;
-  writeFileSync(file, await renderCustom(image, caption, brand, Number(process.env.TILT) || 0));
+  writeFileSync(file, await renderCustom(image, caption, brand, Number(process.env.TILT) || 0, link));
   console.log(`Wrote ${file}`);
   if (process.env.DRY_RUN) return;
   const url = await hostOnS3(file);

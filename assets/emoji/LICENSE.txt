@@ -1,0 +1,4 @@
+Emoji graphics from Twemoji (https://github.com/jdecked/twemoji), v15.1.0.
+Copyright Twitter, Inc and other contributors. Licensed under CC-BY 4.0:
+https://creativecommons.org/licenses/by/4.0/
+File names are the emoji's code points in lowercase hex, joined with "-".
