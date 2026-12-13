@@ -5,6 +5,9 @@ import sharp from 'sharp';
 import { STORY } from './config.mjs';
 import { composeCustom } from './layout.mjs';
 
+// pango (via sharp) measures caption lines; point it at the bundled fonts instead of a system config.
+process.env.FONTCONFIG_FILE ??= new URL('../assets/fonts/fonts.conf', import.meta.url).pathname;
+
 const LOGO_HEIGHT = 72;
 
 const osa = (...lines) => execFileSync('osascript', lines.flatMap((l) => ['-e', l]), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -63,7 +66,8 @@ export async function imagePalette(png) {
   const total = weight.reduce((a, b) => a + b, 0);
   // Under ~3% vivid pixels the picture is effectively grey: don't invent a colour it doesn't have.
   if (total < 64 * 64 * 0.03) {
-    return { panel: 'linear-gradient(135deg, rgba(28, 30, 38, 0.9), rgba(14, 15, 20, 0.9))', accent: 'hsl(220, 10%, 55%)', urlColor: 'hsl(220, 20%, 85%)' };
+    // Instagram's classic look for a black-and-white picture: black text on white.
+    return { panel: 'linear-gradient(135deg, rgba(28, 30, 38, 0.9), rgba(14, 15, 20, 0.9))', accent: 'hsl(220, 10%, 55%)', urlColor: 'hsl(220, 20%, 85%)', highlight: '#ffffff', highlightText: '#111111' };
   }
   // Smooth over neighbouring bins so one hue split across two bins still wins.
   const score = weight.map((w, i) => w + 0.5 * (weight[(i + BINS - 1) % BINS] + weight[(i + 1) % BINS]));
@@ -78,22 +82,86 @@ export async function imagePalette(png) {
     panel: `linear-gradient(135deg, hsla(${h1}, ${s1}%, 17%, 0.9), hsla(${h2}, ${s1}%, 11%, 0.9))`,
     accent: `hsl(${h1}, 75%, 62%)`,
     urlColor: `hsl(${h1}, 90%, 82%)`,
+    // Caption line background: the picture's main hue, bright like Instagram's text highlight.
+    highlight: hslHex(h1, 70, 48),
+    highlightText: luminance(hslHex(h1, 70, 48)) > 0.45 ? '#111111' : '#ffffff',
   };
+}
+
+function hslHex(h, s, l) {
+  s /= 100; l /= 100;
+  const f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return `#${[f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+const luminance = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+// Caption text is drawn in Inter Bold, like Instagram's own text tool; lines are at most this wide.
+const CAPTION_WIDTH = 860;
+
+/** Width in px of `text` in Inter Bold at `size` px, measured with pango. Emoji count as two wide letters. */
+async function textWidth(text, size) {
+  const safe = text.replace(/\p{Extended_Pictographic}\uFE0F?/gu, 'MM').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const { width } = await sharp({ text: { text: safe, font: `Inter Bold ${size}`, fontfile: 'assets/fonts/Inter-Bold.ttf', dpi: 72 } }).metadata();
+  return width;
+}
+
+/** Break the caption into lines no wider than `max` px, keeping the user's own line breaks. */
+async function wrap(caption, size, max = CAPTION_WIDTH) {
+  const lines = [];
+  for (const para of caption.split('\n')) {
+    let line = '';
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && (await textWidth(next, size)) > max) { lines.push(line); line = word; } else line = next;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+/** Caption lines and font size: big for short captions, smaller for long ones, shrunk until every line fits. */
+async function layoutCaption(caption) {
+  let size = caption.length <= 50 ? 64 : caption.length <= 100 ? 56 : caption.length <= 180 ? 46 : 40;
+  for (;; size -= 4) {
+    let lines = await wrap(caption, size);
+    const widths = await Promise.all(lines.map((l) => textWidth(l, size)));
+    if (Math.max(...widths) <= CAPTION_WIDTH || size <= 28) {
+      // Balance: the narrowest width that still gives the same number of lines, so no word hangs alone.
+      for (let max = CAPTION_WIDTH - 40; max > 300; max -= 40) {
+        const tighter = await wrap(caption, size, max);
+        if (tighter.length > lines.length || (await Promise.all(tighter.map((l) => textWidth(l, size)))).some((w) => w > max)) break;
+        lines = tighter;
+      }
+      return { lines, size };
+    }
+  }
+}
+
+/** Small deterministic angles from the caption, so a preview and its post look the same but Stories differ. */
+function looseAngles(seedText) {
+  const hash = createHash('sha1').update(seedText).digest();
+  const pick = (byte, min, max) => min + (hash[byte] / 255) * (max - min);
+  const sign = hash[0] & 1 ? 1 : -1;
+  return { thumbTilt: +(sign * pick(1, 0.6, 1.8)).toFixed(2), captionTilt: +(-sign * pick(2, 1.5, 3.5)).toFixed(2) };
 }
 
 /**
  * Ad-hoc Story from a thumbnail (local path or http URL) and a caption → 1080x1920 JPEG. No AI calls.
- * `tilt` rotates the caption panel by that many degrees, like a loose handwritten note. `link` is an
- * optional extra line under the caption (see linkLine() in shorten.mjs).
+ * The screenshot and the caption sit at slight, opposite angles and the caption uses Instagram-style
+ * per-line highlights, so the Story looks put together by hand rather than templated. `tilt` (degrees)
+ * overrides the caption's angle; `link` is an optional chip under the caption (see linkLine() in shorten.mjs).
  */
-export async function renderCustom(input, caption, brand, tilt = 0, link = '') {
+export async function renderCustom(input, caption, brand, tilt, link = '') {
   const raw = /^https?:\/\//.test(input)
     ? Buffer.from(await (await fetch(input)).arrayBuffer())
     : readFileSync(input);
   const png = await sharp(raw).rotate().png().toBuffer();
   const { width, height } = await sharp(png).metadata();
   // Panel, borders and link take their colours from the picture; PANEL (brand.panelOverride) still wins.
-  brand = { ...brand, ...(await imagePalette(png)), ...(brand.panelOverride ? { panel: brand.panelOverride } : {}) };
+  brand = { ...brand, ...(await imagePalette(png)), ...(brand.panelOverride ? { highlight: brand.panelOverride } : {}) };
   // Background: the same picture, cropped to 9:16, blurred and darkened so the card and caption stand out.
   const background = await sharp(png)
     .resize(STORY.width, STORY.height, { fit: 'cover' })
@@ -103,6 +171,9 @@ export async function renderCustom(input, caption, brand, tilt = 0, link = '') {
     .toBuffer();
   // Resize once with Lanczos (the Przeprogramowani wordmark is only 313×46) rather than letting resvg stretch it.
   const logo = brand.logo && (await sharp(brand.logo).resize({ height: brand.logoHeight ?? LOGO_HEIGHT, kernel: 'lanczos3' }).png().toBuffer({ resolveWithObject: true }));
-  const story = await composeCustom(background, { png, width, height }, caption, brand, logo && { png: logo.data, width: logo.info.width, height: logo.info.height }, tilt, link);
+  const look = looseAngles(caption);
+  if (tilt !== undefined) look.captionTilt = tilt;
+  const text = { ...(await layoutCaption(caption)), link };
+  const story = await composeCustom(background, { png, width, height }, text, brand, logo && { png: logo.data, width: logo.info.width, height: logo.info.height }, look);
   return sharp(story).jpeg({ quality: 92 }).toBuffer();
 }

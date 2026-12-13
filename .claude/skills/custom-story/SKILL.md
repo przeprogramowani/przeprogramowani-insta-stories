@@ -6,8 +6,8 @@ description: Render an ad-hoc 9:16 Instagram Story from a thumbnail (local path,
 # Custom Story
 
 Wraps `node src/cli.mjs custom <newsletter> <image> "<caption>"` (`src/custom.mjs`). The command renders
-the thumbnail as a card over its own blurred copy with the caption in a panel below, in colours taken
-from the picture itself (the newsletter only picks the logo and the account), with the brand logo (if it has one) above the thumbnail. No AI calls, so it costs
+the thumbnail at a slight angle over its own blurred copy with the caption below in Instagram's text-tool
+style (one rounded highlight per line, tilted the other way), coloured from the picture itself, with the brand logo (if it has one) above the thumbnail. No AI calls, so it costs
 nothing. The JPEG lands in `stories/custom/` (gitignored). Without `DRY_RUN=1` it uploads the JPEG to S3
 (`hostOnS3` in `src/hosting.mjs`, public through CloudFront) and posts it to Instagram immediately.
 Nothing is committed to git.
@@ -22,9 +22,9 @@ approves that preview in this conversation.
 | `newsletter` | `przeprogramowani` (default) or `opanuj-ai`. Picks the logo and the IG account; the colours come from the image. Ask only if the context doesn't make it clear. |
 | `image` | Local path (make it absolute), an `https://` URL, or the literal `clipboard` when the user says the image is in the clipboard / "skopiowane" / "w schowku". Any format `sharp` reads (JPEG, PNG, WebP…). For YouTube thumbnails, `https://i.ytimg.com/vi/<id>/maxresdefault.jpg` works. |
 | `caption` | Polish unless the user says otherwise, ≤280 chars; 50–120 reads best. `\n` breaks the line. Use the user's wording as-is. If they ask you to write it, draft one and get their OK before rendering. |
-| `TILT` (env, optional) | Degrees to rotate the caption panel, e.g. `TILT=-3` for a loose handwritten-note look. Use it when the user asks for tilted/rotated text, and pass the same value in the dry run and the real run. |
-| `LINK` (env, optional) | A URL to add under the caption as `👉 is.gd/xyz`, in its own row in the brand's URL colour. Use it when the user gives a link to go with the Story or asks for a shortened one. Add `LINK_SLUG=<code>` (3-30 letters, digits, `_`) for a code that's easy to retype, e.g. `is.gd/10xworkflow`; suggest one from the topic and fall back to a random code if it's taken. The shortener is is.gd (da.gd as fallback, only for codes of up to 10 characters, since it cuts longer ones). Every run opens the short link first and stops unless it redirects to the original URL; the dry run prints `Short link: https://is.gd/… → <target> (checked)`. **Pass that short link as `LINK` in the real run** (short links are kept as is and checked again), and confirm the printed target is the right page. Stories can't carry a clickable link sticker through the API, so the link is only something to retype. Don't put the link in the caption text itself. |
-| `PANEL` (env, optional) | CSS colour for the caption panel's background instead of the brand's, e.g. `PANEL='rgba(10, 16, 40, 0.55)'` for a translucent navy that lets the blurred background show through. Use it when the user asks for a different panel colour, and pass the same value in the dry run and the real run. |
+| `TILT` (env, optional) | Degrees for the caption's angle instead of the automatic one (a small tilt from a hash of the caption), e.g. `TILT=0` for level text. Pass the same value in the dry run and the real run. |
+| `LINK` (env, optional) | A URL to add under the caption as a `👉 is.gd/xyz` chip. Use it when the user gives a link to go with the Story or asks for a shortened one. Add `LINK_SLUG=<code>` (3-30 letters, digits, `_`) for a code that's easy to retype, e.g. `is.gd/10xworkflow`; suggest one from the topic and fall back to a random code if it's taken. The shortener is is.gd (da.gd as fallback, only for codes of up to 10 characters, since it cuts longer ones). Every run opens the short link first and stops unless it redirects to the original URL; the dry run prints `Short link: https://is.gd/… → <target> (checked)`. **Pass that short link as `LINK` in the real run** (short links are kept as is and checked again), and confirm the printed target is the right page. Stories can't carry a clickable link sticker through the API, so the link is only something to retype. Don't put the link in the caption text itself. |
+| `PANEL` (env, optional) | CSS colour for the caption's line highlights instead of the one taken from the picture, e.g. `PANEL='#ffffff'`. Pass the same value in the dry run and the real run. |
 
 ## 2. Preflight
 
@@ -53,7 +53,7 @@ that saved path instead of `clipboard` in step 4**, so the post is exactly the p
 clipboard changes meanwhile.
 
 It prints `Wrote stories/custom/<date>-<slug>.jpg`. **Read that image** and check that:
-- the caption is complete, the Polish diacritics are right and nothing overflows the panel,
+- the caption is complete, the Polish diacritics are right and no line runs off the screen,
 - the thumbnail isn't cropped badly or too small (a very tall image gets narrow),
 - with `clipboard`: it is the image the user meant (not a file icon or an older copy),
 - nothing important sits above y≈250 or below y≈1700 (Instagram's UI covers those areas).

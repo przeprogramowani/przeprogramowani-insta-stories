@@ -80,47 +80,43 @@ export async function composeStory(backgroundPng, leads, brand) {
   return new Resvg(svg, { fitTo: { mode: 'width', value: STORY.width } }).render().asPng();
 }
 
-/** Ad-hoc Story: the brand logo (if any), the thumbnail as a card over its own blurred copy, and a caption panel below it. */
-/** `link` (optional) is a caption line of its own under the text, e.g. "👉 da.gd/xyz", in the brand's URL colour. */
-export function customTree(backgroundPng, thumb, caption, brand, logo, tilt = 0, link = '') {
-  const BORDER = `1.5px solid ${brand.accent}`;
+/**
+ * Ad-hoc Story: the brand logo (if any), the screenshot pasted at a slight angle over its own blurred copy,
+ * and the caption in Instagram's text-tool style: one rounded highlight per line, the lines touching, the
+ * whole block tilted the other way. `text` = { lines, size, link } from layoutCaption() in custom.mjs;
+ * `look` = { thumbTilt, captionTilt } in degrees.
+ */
+export function customTree(backgroundPng, thumb, text, brand, logo, look) {
   const bg = `data:image/png;base64,${backgroundPng.toString('base64')}`;
-  // Fit the thumbnail into 960×900 so the caption still fits inside Instagram's safe zone.
-  const scale = Math.min(960 / thumb.width, 900 / thumb.height);
-  // Unbounded runs wide, so these are a step smaller than Inter would need.
-  const bySize = caption.length <= 50 ? 54 : caption.length <= 100 ? 46 : caption.length <= 180 ? 38 : 32;
-  // Explicit line breaks mean "keep each line whole": shrink until the longest line fits the
-  // panel's 880px text width (Unbounded averages ~0.72em per character).
-  const longest = Math.max(...caption.split('\n').map((l) => l.length));
-  const byLines = caption.includes('\n') ? Math.max(32, Math.min(bySize, Math.floor(880 / (longest * 0.72)))) : bySize;
-  // A word can't wrap (e.g. a URL), so it alone must fit the panel width too.
-  const longestWord = Math.max(...caption.split(/\s+/).map((w) => w.length));
-  const fontSize = Math.min(byLines, Math.max(28, Math.floor(880 / (longestWord * 0.72))));
+  // Fit the thumbnail into 940×880 so the caption still fits inside Instagram's safe zone.
+  const scale = Math.min(940 / thumb.width, 880 / thumb.height);
+  const line = (content, { background, color, size }) =>
+    h('div', { display: 'flex', background, color, fontSize: size, lineHeight: 1.25, padding: `${Math.round(size * 0.12)}px ${Math.round(size * 0.36)}px`, borderRadius: Math.round(size * 0.24), marginTop: -2 }, content);
 
   return h(
     'div',
     // Padding keeps the centred group between Instagram's top bar (~y 230) and reply box (~y 1700).
-    { width: STORY.width, height: STORY.height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '250px 60px 220px', fontFamily: 'Inter', color: '#fff', backgroundImage: `url(${bg})`, backgroundSize: `${STORY.width}px ${STORY.height}px` },
-    ...(logo ? [{ type: 'img', props: { src: `data:image/png;base64,${logo.png.toString('base64')}`, width: logo.width, height: logo.height, style: { marginBottom: 56 } } }] : []),
+    { width: STORY.width, height: STORY.height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '250px 60px 220px', fontFamily: 'Inter', fontWeight: 700, color: '#fff', backgroundImage: `url(${bg})`, backgroundSize: `${STORY.width}px ${STORY.height}px` },
+    ...(logo ? [{ type: 'img', props: { src: `data:image/png;base64,${logo.png.toString('base64')}`, width: logo.width, height: logo.height, style: { marginBottom: 48 } } }] : []),
     {
       type: 'img',
       props: {
         src: `data:image/png;base64,${thumb.png.toString('base64')}`,
         width: Math.round(thumb.width * scale),
         height: Math.round(thumb.height * scale),
-        style: { borderRadius: 24, border: BORDER, boxShadow: '0 12px 40px rgba(0,0,0,0.55)' },
+        style: { borderRadius: 14, boxShadow: '0 18px 48px rgba(0,0,0,0.6)', transform: `rotate(${look.thumbTilt}deg)` },
       },
     },
     h(
       'div',
-      { marginTop: 48, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 40px 36px', borderRadius: 20, background: brand.panel, border: BORDER, textAlign: 'center', whiteSpace: 'pre-wrap', fontFamily: 'Unbounded', fontWeight: 600, fontSize, lineHeight: 1.3, ...(tilt ? { transform: `rotate(${tilt}deg)` } : {}) },
-      h('div', { display: 'flex', justifyContent: 'center' }, caption),
-      ...(link ? [h('div', { display: 'flex', marginTop: 20, fontSize: Math.max(32, Math.round(fontSize * 0.9)), color: brand.urlColor ?? '#fff' }, link)] : []),
+      { marginTop: 36, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', transform: `rotate(${look.captionTilt}deg)` },
+      ...text.lines.map((l) => line(l, { background: brand.highlight, color: brand.highlightText, size: text.size })),
+      ...(text.link ? [h('div', { display: 'flex', marginTop: 18 }, line(text.link, { background: brand.highlightText, color: brand.highlight, size: Math.max(32, Math.round(text.size * 0.75)) }))] : []),
     ),
   );
 }
 
-export async function composeCustom(backgroundPng, thumb, caption, brand, logo, tilt, link) {
-  const svg = await satori(customTree(backgroundPng, thumb, caption, brand, logo, tilt, link), { width: STORY.width, height: STORY.height, fonts: FONTS, loadAdditionalAsset });
+export async function composeCustom(backgroundPng, thumb, text, brand, logo, look) {
+  const svg = await satori(customTree(backgroundPng, thumb, text, brand, logo, look), { width: STORY.width, height: STORY.height, fonts: FONTS, loadAdditionalAsset });
   return new Resvg(svg, { fitTo: { mode: 'width', value: STORY.width } }).render().asPng();
 }

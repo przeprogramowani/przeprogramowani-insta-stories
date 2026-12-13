@@ -93,7 +93,7 @@ async function custom(nl, image, caption) {
   const file = `stories/custom/${new Date().toISOString().slice(0, 10)}-${slug(caption)}.jpg`;
   // Panel colours come from the image (imagePalette); PANEL=<css colour> overrides the panel's background.
   const brand = { ...nl.brand, panelOverride: process.env.PANEL };
-  writeFileSync(file, await renderCustom(image, caption, brand, Number(process.env.TILT) || 0, link));
+  writeFileSync(file, await renderCustom(image, caption, brand, process.env.TILT === undefined ? undefined : Number(process.env.TILT), link));
   console.log(`Wrote ${file}`);
   if (process.env.DRY_RUN) return;
   const url = await hostOnS3(file);
