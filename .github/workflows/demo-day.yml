@@ -1,0 +1,52 @@
+# Reposts one ready-made Story every Monday until the 10xDevs 4.0 Demo Day (Wed 2027-01-20, 19:00).
+# No generation and no published.json entry: the image is already on the CDN. Delete this file after the event.
+name: Demo Day Story
+
+on:
+  schedule:
+    # Monday 08:00 UTC = 09:00 Europe/Warsaw (winter time for the whole run).
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only check the date and the image, do not publish'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    concurrency: { group: demo-day-story, cancel-in-progress: false }
+    env:
+      IMAGE_URL: https://images.przeprogramowani.pl/insta-stories/2026-12-22-save-the-date-20-01-27-19-00-0befcd71.jpg
+      LAST_DAY: '2027-01-18'
+    steps:
+      - name: Stop after the last Monday before the event
+        id: date
+        run: |
+          if [[ "$(date -u +%F)" > "$LAST_DAY" ]]; then
+            echo "Past $LAST_DAY, nothing to post. This workflow can be deleted."
+          else
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the image
+        if: steps.date.outputs.active == 'true'
+        run: curl -fsSI --retry 3 "$IMAGE_URL"
+
+      - uses: actions/checkout@v7
+        if: steps.date.outputs.active == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.date.outputs.active == 'true'
+        with: { node-version-file: .nvmrc }
+
+      - name: Publish to Instagram Stories
+        if: steps.date.outputs.active == 'true' && !inputs.dry_run
+        run: node --input-type=module -e "import { publishStory } from './src/instagram.mjs'; console.log('Published Story', await publishStory(process.env.IMAGE_URL));"
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
