@@ -88,8 +88,10 @@ export async function composeStory(backgroundPng, leads, brand) {
  */
 export function customTree(backgroundPng, thumb, text, brand, logo, look) {
   const bg = `data:image/png;base64,${backgroundPng.toString('base64')}`;
-  // Fit the thumbnail into 940×880 so the caption still fits inside Instagram's safe zone.
-  const scale = Math.min(940 / thumb.width, 880 / thumb.height);
+  // Fit the thumbnail into 940×880 so the caption still fits inside Instagram's safe zone; with no caption
+  // (and no link) it takes the whole safe zone, nearly edge to edge.
+  const imageOnly = !text.lines.length && !text.link;
+  const scale = imageOnly ? Math.min(1000 / thumb.width, 1400 / thumb.height) : Math.min(940 / thumb.width, 880 / thumb.height);
   const line = (content, { background, color, size }) =>
     h('div', { display: 'flex', background, color, fontSize: size, lineHeight: 1.25, padding: `${Math.round(size * 0.12)}px ${Math.round(size * 0.36)}px`, borderRadius: Math.round(size * 0.24), marginTop: -2 }, content);
 
@@ -107,12 +109,12 @@ export function customTree(backgroundPng, thumb, text, brand, logo, look) {
         style: { borderRadius: 14, boxShadow: '0 18px 48px rgba(0,0,0,0.6)', transform: `rotate(${look.thumbTilt}deg)` },
       },
     },
-    h(
+    ...(imageOnly ? [] : [h(
       'div',
       { marginTop: 36, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', transform: `rotate(${look.captionTilt}deg)` },
       ...text.lines.map((l) => line(l, { background: brand.highlight, color: brand.highlightText, size: text.size })),
       ...(text.link ? [h('div', { display: 'flex', marginTop: 18 }, line(text.link, { background: brand.highlightText, color: brand.highlight, size: Math.max(32, Math.round(text.size * 0.75)) }))] : []),
-    ),
+    )]),
   );
 }
 

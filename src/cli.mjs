@@ -12,6 +12,7 @@
 //   node src/cli.mjs carousel-publish <newsletter> <draft dir>
 //                                                 → publishes that draft (recreates the container if it expired)
 // Env: FORCE=1 regenerates even if the latest issue already had a Story. DRY_RUN=1 makes `custom` and `carousel` render only and `reel` prepare only. LINK=<url> adds a shortened link (👉 is.gd/…, LINK_SLUG=<code> for a custom code; the link is opened and checked first) below a `custom` caption. RESEED=1 gives a carousel draft new artwork. AUDIO=<id> sets its track.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { getNewsletter } from './newsletters.mjs';
 import { renderStory } from './image.mjs';
@@ -73,7 +74,8 @@ async function publish(nl, url) {
 
 /** Local, immediate Story: thumbnail + caption, posted with the newsletter's brand colours and IG account. */
 async function custom(nl, image, caption) {
-  if (!image || !caption) throw new Error('custom needs an image (path, URL or `clipboard`) and a caption');
+  // An empty caption ('') gives an image-only Story: the picture as large as fits, tilted, no logo or text.
+  if (!image || caption === undefined) throw new Error('custom needs an image (path, URL or `clipboard`) and a caption (\'\' for none)');
   caption = caption.replace(/\\n/g, '\n').trim();
   // LINK=<url> shortens the link and adds it under the caption as "👉 is.gd/xyz" (LINK_SLUG=<code> picks the code). Pass the printed short
   // link as LINK in the real run: it is kept as is, so the post matches the preview.
@@ -90,7 +92,9 @@ async function custom(nl, image, caption) {
     image = await saveClipboardImage();
     console.log(`Clipboard image saved to ${image} (pass this path when posting)`);
   }
-  const file = `stories/custom/${new Date().toISOString().slice(0, 10)}-${slug(caption)}.jpg`;
+  // Without a caption the name comes from the image: a local file's content, or the URL itself.
+  const name = caption ? slug(caption) : `image-${createHash('sha1').update(/^https?:/.test(image) ? image : readFileSync(image)).digest('hex').slice(0, 8)}`;
+  const file = `stories/custom/${new Date().toISOString().slice(0, 10)}-${name}.jpg`;
   // Panel colours come from the image (imagePalette); PANEL=<css colour> overrides the panel's background.
   const brand = { ...nl.brand, panelOverride: process.env.PANEL };
   writeFileSync(file, await renderCustom(image, caption, brand, process.env.TILT === undefined ? undefined : Number(process.env.TILT), link));

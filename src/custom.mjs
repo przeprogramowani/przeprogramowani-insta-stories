@@ -170,10 +170,12 @@ export async function renderCustom(input, caption, brand, tilt, link = '') {
     .png()
     .toBuffer();
   // Resize once with Lanczos (the Przeprogramowani wordmark is only 313×46) rather than letting resvg stretch it.
-  const logo = brand.logo && (await sharp(brand.logo).resize({ height: brand.logoHeight ?? LOGO_HEIGHT, kernel: 'lanczos3' }).png().toBuffer({ resolveWithObject: true }));
-  const look = looseAngles(caption);
-  if (tilt !== undefined) look.captionTilt = tilt;
-  const text = { ...(await layoutCaption(caption)), link };
+  const imageOnly = !caption;
+  const logo = !imageOnly && brand.logo && (await sharp(brand.logo).resize({ height: brand.logoHeight ?? LOGO_HEIGHT, kernel: 'lanczos3' }).png().toBuffer({ resolveWithObject: true }));
+  const look = looseAngles(caption || png.toString('base64'));
+  if (imageOnly) look.thumbTilt = tilt ?? +(Math.sign(look.thumbTilt) * (2 + Math.abs(look.thumbTilt))).toFixed(2);
+  else if (tilt !== undefined) look.captionTilt = tilt;
+  const text = imageOnly ? { lines: [], size: 0, link } : { ...(await layoutCaption(caption)), link };
   const story = await composeCustom(background, { png, width, height }, text, brand, logo && { png: logo.data, width: logo.info.width, height: logo.info.height }, look);
   return sharp(story).jpeg({ quality: 92 }).toBuffer();
 }
