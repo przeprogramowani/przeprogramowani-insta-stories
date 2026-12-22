@@ -1,17 +1,25 @@
-# Reposts one ready-made Story every Monday until the 10xDevs 4.0 Demo Day (Wed 2027-01-20, 19:00).
-# No generation and no published.json entry: the image is already on the CDN. Delete this file after the event.
+# Posts ready-made Stories before the 10xDevs 4.0 Demo Day (Wed 2027-01-20, 19:00):
+# "Save the date" every Monday, "To już jutro!" on Tuesday 2027-01-19.
+# No generation and no published.json entry: the images are already on the CDN. Delete this file after the event.
 name: Demo Day Story
 
 on:
   schedule:
     # Monday 08:00 UTC = 09:00 Europe/Warsaw (winter time for the whole run).
     - cron: '0 8 * * 1'
+    # 19 January, the day before the event. The job picks the image by this exact string.
+    - cron: '0 8 19 1 *'
   workflow_dispatch:
     inputs:
       dry_run:
         description: 'Only check the date and the image, do not publish'
         type: boolean
         default: true
+      story:
+        description: 'Which Story to check or publish'
+        type: choice
+        options: [save-the-date, tomorrow]
+        default: save-the-date
 
 permissions:
   contents: read
@@ -21,10 +29,13 @@ jobs:
     runs-on: ubuntu-latest
     concurrency: { group: demo-day-story, cancel-in-progress: false }
     env:
-      IMAGE_URL: https://images.przeprogramowani.pl/insta-stories/2026-12-22-save-the-date-20-01-27-19-00-0befcd71.jpg
-      LAST_DAY: '2027-01-18'
+      IMAGE_URL: >-
+        ${{ (github.event.schedule == '0 8 19 1 *' || inputs.story == 'tomorrow')
+        && 'https://images.przeprogramowani.pl/insta-stories/2026-12-22-to-juz-jutro-20-01-27-19-00-84e83dd9.jpg'
+        || 'https://images.przeprogramowani.pl/insta-stories/2026-12-22-save-the-date-20-01-27-19-00-0befcd71.jpg' }}
+      LAST_DAY: '2027-01-19'
     steps:
-      - name: Stop after the last Monday before the event
+      - name: Stop after the day before the event
         id: date
         run: |
           if [[ "$(date -u +%F)" > "$LAST_DAY" ]]; then
