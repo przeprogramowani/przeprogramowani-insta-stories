@@ -167,6 +167,27 @@
       ],
       "mediaId": "18122324126102150",
       "at": "2026-12-13T23:39:14.482Z"
+    },
+    {
+      "id": "https://przeprogramowani.substack.com/p/nie-wszystko-slopem-co-pochodzi-od",
+      "title": "🙈 Nie wszystko Slopem, co pochodzi od AI",
+      "url": "https://images.przeprogramowani.pl/insta-stories/przeprogramowani/2026-12-27-nie-wszystko-slopem-co-pochodzi-od-ai-6bd965c4.jpg",
+      "leads": [
+        {
+          "title": "AI w OSS: kto to przeczyta",
+          "text": "Go zaostrza zasady dla kontrybutorów. Zgłoszeń od przypadkowych autorów jest trzykrotnie więcej. Tani kod przerzuca koszt na opiekunów."
+        },
+        {
+          "title": "NES dostał silnik 3D",
+          "text": "Benj Edwards odpalił platformówkę w stylu Mario 64 na oryginalnym NES-ie. Kod napisał Codex, a gra działa na zwykłym kartridżu."
+        },
+        {
+          "title": "Gra z mapą rodzinnej miejscowości",
+          "text": "Przemek vibe-kodował grę z mapą rodzinnej miejscowości, a na komentarz „ALE SLOP” odpowiada, że zajawka nie potrzebuje ROI."
+        }
+      ],
+      "mediaId": "18213575200328911",
+      "at": "2026-12-27T08:13:58.289Z"
     }
   ],
   "opanuj-ai": [
